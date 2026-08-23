@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Билет дня</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-desk-1: #1b1f26;
+    --bg-desk-2: #12151b;
+    --paper: #efe8d6;
+    --paper-2: #e6ddc7;
+    --paper-shadow: #c7bd9f;
+    --ink: #2a2419;
+    --ink-soft: #5c5343;
+    --muted: #6b7280;
+    --line: rgba(255,255,255,0.08);
+    --hue: 24;
+    --accent: hsl(var(--hue) 62% 52%);
+    --accent-soft: hsl(var(--hue) 55% 88%);
+    --accent-deep: hsl(var(--hue) 48% 30%);
+    --radius-paper: 6px;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 700px at 50% -10%, rgba(255,255,255,0.05), transparent 60%),
+      linear-gradient(180deg, var(--bg-desk-1), var(--bg-desk-2));
+    color: var(--paper);
+    font-family: 'Zilla Slab', Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+    display:flex;
+    justify-content:center;
+    padding: 32px 16px 64px;
+  }
+
+  /* subtle desk grain */
+  body::before{
+    content:"";
+    position: fixed; inset:0;
+    pointer-events:none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+
+  .desk{
+    width: 100%;
+    max-width: 520px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .top{
+    display:flex;
+    align-items:baseline;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .top .brand{
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .top .brand b{ color: var(--paper); font-weight:600; }
+  .top .daynum{
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  nav.tabs{
+    display:flex;
+    gap: 6px;
+    margin-bottom: 22px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  nav.tabs button{
+    flex:1;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    padding: 9px 6px;
+    font-size: 11px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    border-radius: 999px;
+    cursor:pointer;
+    transition: color .25s ease, border-color .25s ease, background .25s ease;
+    font-family: inherit;
+  }
+  nav.tabs button:hover{ color: var(--paper); }
+  nav.tabs button.active{
+    color: var(--bg-desk-2);
+    background: var(--accent);
+    border-color: var(--accent);
+    font-weight:600;
+  }
+  nav.tabs button:focus-visible, button:focus-visible, .cell:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .view{ display:none; }
+  .view.active{ display:block; animation: fadeUp .45s ease; }
+  @keyframes fadeUp{ from{ opacity:0; transform: translateY(6px);} to{opacity:1; transform:none;} }
+
+  /* ===== TICKET ===== */
+  .ticket-wrap{
+    perspective: 1000px;
+    margin-bottom: 26px;
+  }
+  .ticket{
+    position: relative;
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: var(--radius-paper);
+    box-shadow: 0 20px 40px -18px rgba(0,0,0,0.6), 0 2px 0 rgba(0,0,0,0.15);
+    padding: 26px 26px 22px;
+    animation: dropIn .6s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes dropIn{
+    from{ opacity:0; transform: translateY(-18px) rotate(-2deg); }
+    to{ opacity:1; transform: translateY(0) rotate(0deg); }
+  }
+  .ticket::before, .ticket::after{
+    content:"";
+    position:absolute;
+    width: 22px; height: 22px;
+    background: var(--bg-desk-2);
+    border-radius: 50%;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .ticket::before{ left: -11px; }
+  .ticket::after{ right: -11px; }
+
+  .ticket-date{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .perf{
+    display:flex;
+    align-items:center;
+    gap: 6px;
+    margin: 14px 0 16px;
+  }
+  .perf .dot{
+    width:4px;height:4px;border-radius:50%;
+    background: var(--paper-shadow);
+    flex-shrink:0;
+  }
+  .perf .hole{
+    width:9px;height:9px;border-radius:50%;
+    background: var(--bg-desk-2);
+    flex-shrink:0;
+  }
+  .perf-line{ display:flex; gap:5px; flex:1; align-items:center; flex-wrap: wrap; }
+
+  .task-text{
+    font-size: 23px;
+    line-height: 1.38;
+    font-weight: 600;
+    font-style: italic;
+    min-height: 100px;
+    display:flex;
+    align-items:center;
+  }
+  .task-text span{ transition: opacity .2s ease; }
+
+  .bonus-row{ margin-top: 6px; }
+  .bonus-btn{
+    background:none;
+    border: none;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor:pointer;
+    padding: 4px 0;
+  }
+  .bonus-note{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--paper-shadow);
+    margin-top: 2px;
+  }
+
+  .barcode-row{
+    display:flex;
+    align-items:center;
+    gap: 14px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--paper-shadow);
+  }
+  .barcode{
+    display:flex;
+    align-items:flex-end;
+    gap: 2px;
+    height: 30px;
+    flex: 1;
+  }
+  .barcode .bar{ background: var(--ink); width: 2px; }
+  .barcode-id{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .ticket-actions{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    margin-top: 18px;
+    gap: 12px;
+  }
+  .mark-btn{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 11px 18px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    cursor:pointer;
+    font-weight:600;
+    transition: all .2s ease;
+    position: relative;
+    overflow: visible;
+  }
+  .mark-btn:hover{ background: var(--ink); color: var(--paper); }
+  .mark-btn.done{
+    background: var(--accent-deep);
+    border-color: var(--accent-deep);
+    color: var(--paper);
+  }
+  .mark-btn.done:hover{ opacity: 0.85; background: var(--accent-deep); color: var(--paper); }
+
+  .streak{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    display:flex;
+    align-items:center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .streak b{ color: var(--ink); font-size: 15px; }
+  .streak .flame{ transition: transform .3s ease; display:inline-block; }
+  .streak .flame.bump{ animation: bump .5s ease; }
+  @keyframes bump{ 0%{transform:scale(1);} 40%{transform:scale(1.5) rotate(-8deg);} 100%{transform:scale(1);} }
+
+  .stamp{
+    position:absolute;
+    top: 18px; right: 22px;
+    width: 58px; height: 58px;
+    border-radius:50%;
+    border: 3px solid var(--accent-deep);
+    color: var(--accent-deep);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transform: rotate(-16deg) scale(0);
+    opacity: 0;
+    text-align:center;
+    line-height:1.15;
+    pointer-events:none;
+  }
+  .stamp.show{ animation: stampIn .55s cubic-bezier(.34,1.56,.64,1) forwards; }
+  @keyframes stampIn{
+    0%{ transform: rotate(-16deg) scale(2.2); opacity: 0; }
+    60%{ opacity: 1; }
+    100%{ transform: rotate(-16deg) scale(1); opacity: 1; }
+  }
+
+  .confetti-dot{
+    position:absolute;
+    width:5px; height:5px; border-radius:50%;
+    background: var(--accent);
+    pointer-events:none;
+    animation: fly .7s ease-out forwards;
+  }
+  @keyframes fly{
+    to{ transform: translate(var(--dx), var(--dy)) scale(0); opacity:0; }
+  }
+
+  .hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align:center;
+    margin-top: 18px;
+    line-height: 1.6;
+  }
+
+  /* ===== CALENDAR ===== */
+  .cal-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom: 14px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .cal-head .month-label{
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--paper);
+  }
+  .cal-head button{
+    background:none;
+    border: 1px solid var(--line);
+    color: var(--paper);
+    width: 30px; height:30px;
+    border-radius: 50%;
+    cursor:pointer;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .cal-head button:disabled{ opacity: 0.25; cursor: default; }
+
+  .weekdays{
+    display:grid;
+    grid-template-columns: repeat(7,1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-align:center;
+    text-transform: uppercase;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(7,1fr);
+    gap: 6px;
+  }
+  .cell{
+    aspect-ratio: 1;
+    border-radius: 5px;
+    border: 1px dashed var(--line);
+    background: transparent;
+    cursor:pointer;
+    position:relative;
+    color: var(--muted);
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    display:flex; align-items:center; justify-content:center;
+    transition: transform .15s ease;
+  }
+  .cell:hover{ transform: translateY(-2px); }
+  .cell.empty{ border: none; cursor: default; pointer-events: none; }
+  .cell.future{ opacity: 0.25; cursor: default; pointer-events: none; border-style: solid; }
+  .cell.past{ border-color: rgba(255,255,255,0.18); color: var(--paper); }
+  .cell.done{
+    background: var(--cell-hue, var(--accent));
+    border: none;
+    color: rgba(0,0,0,0.65);
+    font-weight: 600;
+  }
+  .cell.today{ box-shadow: 0 0 0 2px var(--accent); border-style: solid; color: var(--paper); }
+
+  /* ===== COLLECTION / CORKBOARD ===== */
+  .corkboard{
+    position: relative;
+    min-height: 220px;
+    border-radius: 8px;
+    padding: 22px 14px;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,0.03), transparent 40%),
+      #3a2c22;
+    background-image:
+      radial-gradient(circle, rgba(0,0,0,0.15) 1px, transparent 1px),
+      linear-gradient(135deg,#4a3826,#3a2c22);
+    background-size: 10px 10px, cover;
+    display:flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-content: flex-start;
+  }
+  .stub{
+    width: 118px;
+    min-height: 84px;
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: 10px 9px 8px;
+    box-shadow: 0 8px 14px -6px rgba(0,0,0,0.5);
+    position: relative;
+    cursor:pointer;
+    transform: rotate(var(--rot,0deg));
+    transition: transform .2s ease;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .stub:hover{ transform: rotate(0deg) scale(1.04); z-index: 2; }
+  .stub .pin{
+    position:absolute; top:-7px; left: 50%; transform: translateX(-50%);
+    width:12px;height:12px;border-radius:50%;
+    background: var(--stub-hue, var(--accent));
+    box-shadow: 0 2px 3px rgba(0,0,0,0.4);
+  }
+  .stub .sdate{ font-size: 9px; color: var(--ink-soft); }
+  .stub .stext{
+    font-family: 'Zilla Slab', serif;
+    font-style: italic;
+    font-size: 11.5px;
+    line-height: 1.25;
+    margin-top: 5px;
+    font-weight: 600;
+  }
+  .empty-board{
+    width:100%;
+    text-align:center;
+    color: rgba(255,255,255,0.4);
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 40px 10px;
+    line-height: 1.7;
+  }
+
+  /* ===== MODAL ===== */
+  .modal{
+    position: fixed; inset:0;
+    background: rgba(10,12,15,0.72);
+    display:flex; align-items:center; justify-content:center;
+    padding: 20px;
+    z-index: 20;
+    animation: fadeUp .2s ease;
+  }
+  .modal.hidden{ display:none; }
+  .modal .ticket{ max-width: 380px; width:100%; margin:0; animation:none; }
+  .modal-close{
+    position:absolute; top: 14px; right: 14px;
+    background:none; border:none; color: var(--ink-soft);
+    font-size: 20px; cursor:pointer; line-height:1;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  @media (max-width: 420px){
+    .task-text{ font-size: 19px; min-height: 84px; }
+    .stub{ width: 100px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="desk">
+  <div class="top">
+    <div class="brand">Билет <b>дня</b></div>
+    <div class="daynum" id="daynum">#000</div>
+  </div>
+
+  <nav class="tabs">
+    <button class="active" data-tab="today">Сегодня</button>
+    <button data-tab="calendar">Календарь</button>
+    <button data-tab="collection">Коллекция</button>
+  </nav>
+
+  <section class="view active" id="view-today">
+    <div class="ticket-wrap">
+      <div class="ticket" id="ticket">
+        <div class="stamp" id="stamp">СДЕЛАНО<br>СЕГОДНЯ</div>
+        <div class="ticket-date" id="ticket-date">—</div>
+
+        <div class="perf">
+          <div class="perf-line" id="perf-line"></div>
+        </div>
+
+        <div class="task-text"><span id="task-text">Загружаю сегодняшний билет…</span></div>
+
+        <div class="bonus-row">
+          <button class="bonus-btn" id="bonus-btn">🎲 показать ещё одно (не считается)</button>
+          <div class="bonus-note" id="bonus-note" style="display:none">это задание не сохраняется — просто для настроения</div>
+        </div>
+
+        <div class="barcode-row">
+          <div class="barcode" id="barcode"></div>
+          <div class="barcode-id" id="barcode-id">—</div>
+        </div>
+
+        <div class="ticket-actions">
+          <button class="mark-btn" id="mark-btn">Отметить</button>
+          <div class="streak"><span class="flame" id="flame">🔥</span> стрик: <b id="streak-num">0</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="hint">Каждый день — новый билет. Он один и тот же для всех, кто открыл сайт сегодня.</div>
+  </section>
+
+  <section class="view" id="view-calendar">
+    <div class="cal-head">
+      <button id="cal-prev">‹</button>
+      <div class="month-label" id="cal-month">—</div>
+      <button id="cal-next">›</button>
+    </div>
+    <div class="weekdays">
+      <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
+    </div>
+    <div class="grid" id="cal-grid"></div>
+    <div class="hint">Нажми на прошедший день, чтобы вспомнить его билет.</div>
+  </section>
+
+  <section class="view" id="view-collection">
+    <div class="corkboard" id="corkboard"></div>
+    <div class="hint">Сюда попадают билеты, которые ты отметил(а) выполненными.</div>
+  </section>
+</div>
+
+<div class="modal hidden" id="day-modal">
+  <div class="ticket" style="position:relative;">
+    <button class="modal-close" id="modal-close">✕</button>
+    <div class="ticket-date" id="modal-date">—</div>
+    <div class="perf"><div class="perf-line" id="modal-perf"></div></div>
+    <div class="task-text"><span id="modal-text">—</span></div>
+    <div class="ticket-actions">
+      <button class="mark-btn" id="modal-mark">Отметить</button>
+      <div class="streak" id="modal-status" style="font-size:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  const TASKS = [
+    "Сегодня сделай что-то, что делаешь впервые.",
+    "Найди человека, с которым давно не разговаривал(а), и напиши ему.",
+    "Сфотографируй небо — какое оно сегодня?",
+    "Позавтракай, глядя в окно, без телефона в руках.",
+    "Позвони, а не пиши.",
+    "Скажи кому-то, что ценишь его — прямо сегодня.",
+    "Пройди привычный маршрут другой дорогой.",
+    "Запиши три звука, которые слышишь прямо сейчас.",
+    "Улыбнись первому встречному незнакомцу.",
+    "Выброси одну вещь, которая давно не нужна.",
+    "Признайся себе в одном страхе — вслух.",
+    "Сделай комплимент, глядя человеку в глаза.",
+    "Послушай альбом целиком, не переключая треки.",
+    "Напиши письмо себе — через год откроешь.",
+    "Постой пять минут босиком на земле или траве.",
+    "Спроси кого-то: «Как ты на самом деле?» — и выслушай ответ.",
+    "Заведи разговор с продавцом, водителем или соседом.",
+    "Найди в телефоне старое фото и расскажи о нём кому-то.",
+    "Приготовь что-нибудь без рецепта, на глаз.",
+    "Не смотри в телефон первые 30 минут после пробуждения.",
+    "Отправь голосовое сообщение вместо текстового.",
+    "Сделай что-нибудь недоминирующей рукой.",
+    "Запиши три вещи, за которые благодарен(на) сегодня.",
+    "Пройдись без цели — просто куда глаза глядят.",
+    "Позвони родителям или тем, кто их заменяет.",
+    "Замечай один цвет весь день — какой встречается чаще других?",
+    "Извинись перед тем, кому давно должен(на) был(а).",
+    "Сделай кому-то подарок без повода.",
+    "Сфотографируй свои руки за работой.",
+    "Расскажи кому-то о своей мечте вслух.",
+    "Проведи 10 минут в тишине — без музыки и экрана.",
+    "Запиши три вопроса, ответов на которые пока нет.",
+    "Поблагодари того, кого обычно не замечаешь.",
+    "Найди облако, похожее на что-то, и сфотографируй его.",
+    "Сегодня не жалуйся — весь день, ни на что.",
+    "Сделай зарядку, даже если совсем не хочется.",
+    "Отложи одно решение на завтра — специально, без спешки.",
+    "Напиши список того, что умеешь делать хорошо.",
+    "Отдай книгу, которую прочитал(а) давно и больше не откроешь.",
+    "Спроси себя: «Что бы я сделал(а), если бы не боялся(ась)?»",
+    "Понаблюдай за облаками пять минут, ничего больше не делая.",
+    "Скажи «нет» тому, на что обычно соглашаешься по инерции.",
+    "Найди дома предмет старше тебя и узнай его историю.",
+    "Сделай маленький шаг к цели, которую откладываешь уже месяц.",
+    "Посмотри старые семейные фотографии.",
+    "Сегодня говори только правду — даже неудобную.",
+    "Запиши три вещи, которые хочешь наконец отпустить.",
+    "Обними кого-то на 10 секунд дольше, чем обычно.",
+    "Пройди мимо зеркала и скажи себе что-то доброе.",
+    "Замечай запахи весь день — какой напомнил детство?",
+    "Сделай одно дело, которое откладывал(а) целую неделю.",
+    "Расскажи ребёнку что-нибудь удивительное о мире.",
+    "Найди пять минут понаблюдать за птицами или насекомыми.",
+    "Напиши настоящую бумажную открытку и отправь её.",
+    "Отключи уведомления на весь день.",
+    "Спроси у старшего родственника о его молодости.",
+    "Сфотографируй свою тень.",
+    "Прочитай стихотворение вслух — себе или кому-то.",
+    "Найди сегодня повод посмеяться до слёз.",
+    "Заведи новую привычку — хотя бы на один день.",
+    "Пройдись по своему городу как турист.",
+    "Напиши письмо человеку, которого больше нет рядом.",
+    "Сфотографируй что-то маленькое и незаметное.",
+    "Сделай чей-то день лучше, ничего не ожидая взамен.",
+    "Побудь 15 минут наедине с собой без всякой цели.",
+    "Вспомни и запиши три момента счастья из детства.",
+    "Сходи туда, где никогда не был(а), в своём городе.",
+    "Скажи себе: «Я справляюсь» — и правда в это поверь.",
+    "Замечай закат сегодня, где бы ты ни оказался(ась).",
+    "Позволь себе перерыв длиннее, чем обычно разрешаешь.",
+    "Напиши три качества, которые тебе нравятся в себе.",
+    "Сделай фото того, что делает тебя счастливым прямо сейчас."
+  ];
+
+  // ---------- helpers ----------
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function toKey(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function hash(str){
+    let h = 2166136261;
+    for(let i=0;i<str.length;i++){
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return Math.abs(h);
+  }
+  function taskForKey(key){ return TASKS[hash(key) % TASKS.length]; }
+  function hueForKey(key){ return hash('hue-'+key) % 360; }
+  function rotForKey(key){ return (hash('rot-'+key) % 21) - 10; }
+  function barcodeForKey(key){
+    let seed = hash('bar-'+key);
+    const bars = [];
+    for(let i=0;i<28;i++){
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      bars.push(2 + (seed % 6));
+    }
+    return bars;
+  }
+  const WEEKDAYS_RU = ["ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"];
+  const MONTHS_RU = ["Января","Февраля","Марта","Апреля","Мая","Июня","Июля","Августа","Сентября","Октября","Ноября","Декабря"];
+  const MONTHS_RU_NOM = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+
+  const LAUNCH = new Date(2026,0,1);
+  function dayNumber(d){ return Math.floor((d - LAUNCH)/86400000) + 1; }
+
+  const today = new Date();
+  const todayKey = toKey(today);
+
+  // ---------- state / storage ----------
+  let progress = { completed: [] };
+
+  async function loadProgress(){
+    try{
+      const res = await window.storage.get('progress');
+      if(res && res.value){
+        progress = JSON.parse(res.value);
+        if(!Array.isArray(progress.completed)) progress.completed = [];
+      }
+    }catch(e){
+      progress = { completed: [] };
+    }
+  }
+  async function saveProgress(){
+    try{
+      await window.storage.set('progress', JSON.stringify(progress));
+    }catch(e){ /* ignore */ }
+  }
+  function isDone(key){ return progress.completed.includes(key); }
+  async function toggleDone(key){
+    const idx = progress.completed.indexOf(key);
+    if(idx === -1){ progress.completed.push(key); }
+    else { progress.completed.splice(idx,1); }
+    await saveProgress();
+  }
+
+  function computeStreak(){
+    let count = 0;
+    let cursor = new Date(today);
+    // if today not done yet, streak counts up to yesterday but still "ongoing"
+    if(!isDone(toKey(cursor))){
+      cursor.setDate(cursor.getDate()-1);
+    }
+    while(isDone(toKey(cursor))){
+      count++;
+      cursor.setDate(cursor.getDate()-1);
+    }
+    return count;
+  }
+
+  function setHue(el, key){
+    el.style.setProperty('--hue', hueForKey(key));
+  }
+
+  function renderPerf(container){
+    container.innerHTML = '';
+    for(let i=0;i<26;i++){
+      const el = document.createElement('div');
+      el.className = (i % 6 === 3) ? 'hole' : 'dot';
+      container.appendChild(el);
+    }
+  }
+
+  function renderBarcode(container, idEl, key){
+    container.innerHTML = '';
+    const bars = barcodeForKey(key);
+    bars.forEach(w=>{
+      const b = document.createElement('div');
+      b.className = 'bar';
+      b.style.width = w + 'px';
+      b.style.height = (14 + w*3) + 'px';
+      container.appendChild(b);
+    });
+    const d = new Date(key);
+    idEl.textContent = '№ ' + key.replaceAll('-','');
+  }
+
+  // ---------- TODAY VIEW ----------
+  function formatDateLong(key){
+    const [y,m,d] = key.split('-').map(Number);
+    const date = new Date(y, m-1, d);
+    const wd = WEEKDAYS_RU[date.getDay()];
+    return wd + ', ' + d + ' ' + MONTHS_RU[m-1].toLowerCase() + ' ' + y;
+  }
+
+  function renderToday(){
+    const ticket = document.getElementById('ticket');
+    setHue(document.documentElement, todayKey);
+    setHue(ticket, todayKey);
+    document.getElementById('daynum').textContent = '#' + String(dayNumber(today)).padStart(3,'0');
+    document.getElementById('ticket-date').textContent = formatDateLong(todayKey);
+    document.getElementById('task-text').textContent = taskForKey(todayKey);
+    renderPerf(document.getElementById('perf-line'));
+    renderBarcode(document.getElementById('barcode'), document.getElementById('barcode-id'), todayKey);
+    updateMarkButton();
+    updateStreak();
+    document.getElementById('bonus-note').style.display = 'none';
+    document.getElementById('bonus-btn').textContent = '🎲 показать ещё одно (не считается)';
+  }
+
+  function updateMarkButton(){
+    const btn = document.getElementById('mark-btn');
+    const stamp = document.getElementById('stamp');
+    if(isDone(todayKey)){
+      btn.textContent = 'Выполнено ✓';
+      btn.classList.add('done');
+      stamp.classList.add('show');
+    } else {
+      btn.textContent = 'Отметить';
+      btn.classList.remove('done');
+      stamp.classList.remove('show');
+    }
+  }
+  function updateStreak(){
+    document.getElementById('streak-num').textContent = computeStreak();
+  }
+
+  function burstConfetti(originEl){
+    const rect = originEl.getBoundingClientRect();
+    for(let i=0;i<10;i++){
+      const dot = document.createElement('div');
+      dot.className = 'confetti-dot';
+      const angle = Math.random()*Math.PI*2;
+      const dist = 30 + Math.random()*40;
+      dot.style.setProperty('--dx', Math.cos(angle)*dist + 'px');
+      dot.style.setProperty('--dy', Math.sin(angle)*dist + 'px');
+      dot.style.left = (rect.left + rect.width/2) + 'px';
+      dot.style.top = (rect.top + rect.height/2) + 'px';
+      dot.style.position = 'fixed';
+      document.body.appendChild(dot);
+      setTimeout(()=>dot.remove(), 750);
+    }
+  }
+
+  document.getElementById('mark-btn').addEventListener('click', async (e)=>{
+    const wasDone = isDone(todayKey);
+    await toggleDone(todayKey);
+    updateMarkButton();
+    updateStreak();
+    if(!wasDone){
+      burstConfetti(e.currentTarget);
+      const flame = document.getElementById('flame');
+      flame.classList.remove('bump'); void flame.offsetWidth; flame.classList.add('bump');
+    }
+    renderCollection();
+    renderCalendar();
+  });
+
+  let bonusShown = false;
+  document.getElementById('bonus-btn').addEventListener('click', ()=>{
+    const textEl = document.getElementById('task-text');
+    const note = document.getElementById('bonus-note');
+    const btn = document.getElementById('bonus-btn');
+    bonusShown = !bonusShown;
+    if(bonusShown){
+      let random = TASKS[Math.floor(Math.random()*TASKS.length)];
+      textEl.style.opacity = 0;
+      setTimeout(()=>{ textEl.textContent = random; textEl.style.opacity = 1; }, 150);
+      note.style.display = 'block';
+      btn.textContent = '↩ вернуть билет дня';
+    } else {
+      textEl.style.opacity = 0;
+      setTimeout(()=>{ textEl.textContent = taskForKey(todayKey); textEl.style.opacity = 1; }, 150);
+      note.style.display = 'none';
+      btn.textContent = '🎲 показать ещё одно (не считается)';
+    }
+  });
+
+  // ---------- TABS ----------
+  document.querySelectorAll('nav.tabs button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      document.getElementById('view-'+btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ---------- CALENDAR ----------
+  let calCursor = new Date(today.getFullYear(), today.getMonth(), 1);
+
+  function renderCalendar(){
+    const label = document.getElementById('cal-month');
+    label.textContent = MONTHS_RU_NOM[calCursor.getMonth()] + ' ' + calCursor.getFullYear();
+
+    const nextBtn = document.getElementById('cal-next');
+    const isCurrentMonth = calCursor.getFullYear() === today.getFullYear() && calCursor.getMonth() === today.getMonth();
+    nextBtn.disabled = isCurrentMonth;
+
+    const grid = document.getElementById('cal-grid');
+    grid.innerHTML = '';
+
+    const firstDay = new Date(calCursor.getFullYear(), calCursor.getMonth(), 1);
+    let startOffset = firstDay.getDay() - 1; // Monday-first
+    if(startOffset < 0) startOffset = 6;
+
+    const daysInMonth = new Date(calCursor.getFullYear(), calCursor.getMonth()+1, 0).getDate();
+
+    for(let i=0;i<startOffset;i++){
+      const cell = document.createElement('div');
+      cell.className = 'cell empty';
+      grid.appendChild(cell);
+    }
+
+    for(let d=1; d<=daysInMonth; d++){
+      const date = new Date(calCursor.getFullYear(), calCursor.getMonth(), d);
+      const key = toKey(date);
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = d;
+
+      if(date > today){
+        cell.classList.add('future');
+      } else {
+        cell.classList.add('past');
+        if(isDone(key)){
+          cell.classList.add('done');
+          cell.style.setProperty('--cell-hue', 'hsl(' + hueForKey(key) + ' 62% 62%)');
+        }
+        if(key === todayKey) cell.classList.add('today');
+        cell.addEventListener('click', ()=>openModal(key));
+      }
+      grid.appendChild(cell);
+    }
+  }
+
+  document.getElementById('cal-prev').addEventListener('click', ()=>{
+    calCursor.setMonth(calCursor.getMonth()-1);
+    renderCalendar();
+  });
+  document.getElementById('cal-next').addEventListener('click', ()=>{
+    if(calCursor.getFullYear() === today.getFullYear() && calCursor.getMonth() === today.getMonth()) return;
+    calCursor.setMonth(calCursor.getMonth()+1);
+    renderCalendar();
+  });
+
+  // ---------- MODAL ----------
+  let modalKey = null;
+  function openModal(key){
+    modalKey = key;
+    const modal = document.getElementById('day-modal');
+    const ticketEl = modal.querySelector('.ticket');
+    setHue(ticketEl, key);
+    document.getElementById('modal-date').textContent = formatDateLong(key);
+    document.getElementById('modal-text').textContent = taskForKey(key);
+    renderPerf(document.getElementById('modal-perf'));
+    const markBtn = document.getElementById('modal-mark');
+    const status = document.getElementById('modal-status');
+    function refresh(){
+      if(isDone(key)){
+        markBtn.textContent = 'Выполнено ✓';
+        markBtn.classList.add('done');
+        status.textContent = '';
+      } else {
+        markBtn.textContent = 'Отметить';
+        markBtn.classList.remove('done');
+        status.textContent = key === todayKey ? '' : 'ещё не выполнено';
+      }
+    }
+    refresh();
+    markBtn.onclick = async ()=>{
+      await toggleDone(key);
+      refresh();
+      if(key === todayKey){ updateMarkButton(); updateStreak(); }
+      renderCollection();
+      renderCalendar();
+    };
+    modal.classList.remove('hidden');
+  }
+  document.getElementById('modal-close').addEventListener('click', ()=>{
+    document.getElementById('day-modal').classList.add('hidden');
+  });
+  document.getElementById('day-modal').addEventListener('click', (e)=>{
+    if(e.target.id === 'day-modal') document.getElementById('day-modal').classList.add('hidden');
+  });
+
+  // ---------- COLLECTION ----------
+  function renderCollection(){
+    const board = document.getElementById('corkboard');
+    board.innerHTML = '';
+    const dates = [...progress.completed].sort().reverse();
+    if(dates.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'empty-board';
+      empty.textContent = 'Пока пусто. Отметь сегодняшний билет — и он появится здесь.';
+      board.appendChild(empty);
+      return;
+    }
+    dates.forEach(key=>{
+      const stub = document.createElement('div');
+      stub.className = 'stub';
+      stub.style.setProperty('--rot', rotForKey(key) + 'deg');
+      stub.style.setProperty('--stub-hue', 'hsl(' + hueForKey(key) + ' 62% 52%)');
+      const [y,m,d] = key.split('-').map(Number);
+      stub.innerHTML =
+        '<div class="pin"></div>' +
+        '<div class="sdate">' + pad(d) + '.' + pad(m) + '.' + y + '</div>' +
+        '<div class="stext">' + taskForKey(key) + '</div>';
+      stub.addEventListener('click', ()=>openModal(key));
+      board.appendChild(stub);
+    });
+  }
+
+  // ---------- init ----------
+  (async function init(){
+    await loadProgress();
+    renderToday();
+    renderCalendar();
+    renderCollection();
+  })();
+
+})();
+</script>
+</body>
+</html>
